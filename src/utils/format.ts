@@ -77,6 +77,16 @@ export function getCurrentMonth(): string {
   return `${now.getFullYear()}-${(now.getMonth() + 1).toString().padStart(2, '0')}`;
 }
 
+export function getPreviousMonth(monthStr: string): string {
+  if (!monthStr) return '';
+  const [year, month] = monthStr.split('-').map(Number);
+  const prevMonth = month - 1;
+  if (prevMonth < 1) {
+    return `${year - 1}-12`;
+  }
+  return `${year}-${prevMonth.toString().padStart(2, '0')}`;
+}
+
 export function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substr(2);
 }

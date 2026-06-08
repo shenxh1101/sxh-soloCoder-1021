@@ -22,6 +22,7 @@ import {
   formatNumber,
   formatMonth,
   formatCompactNumber,
+  getPreviousMonth,
 } from '@/utils/format';
 import { ANNUAL_REDUCTION_TARGET, ENERGY_UNITS } from '@/utils/constants';
 import EmissionTrendChart from '@/components/charts/EmissionTrendChart';
@@ -108,9 +109,9 @@ export default function Dashboard() {
   }, [monthlyData, selectedMonth]);
 
   const previousMonthData = useMemo(() => {
-    const prevMonth = months[months.length - 2];
+    const prevMonth = getPreviousMonth(selectedMonth);
     return monthlyData.find((m) => m.month === prevMonth);
-  }, [monthlyData, months]);
+  }, [monthlyData, selectedMonth]);
 
   const energyBreakdown = useMemo(() => {
     if (!currentMonthData) return [];

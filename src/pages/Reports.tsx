@@ -16,7 +16,10 @@ import {
   X,
   Check,
   User,
+  Eye,
 } from 'lucide-react';
+import ReportPreviewModal from '@/components/common/ReportPreviewModal';
+import { exportAnnualExcel, exportAnnualPDF } from '@/services/exportService';
 import {
   BarChart,
   Bar,
@@ -64,12 +67,12 @@ export default function Reports() {
     getPendingTodos,
     completeTodo,
     addApproval,
-    exportReport,
   } = useReportStore();
 
   const [selectedYear, setSelectedYear] = useState(2026);
   const [activeTab, setActiveTab] = useState<'summary' | 'benchmark' | 'approvals'>('summary');
   const [showApprovalModal, setShowApprovalModal] = useState(false);
+  const [showReportPreview, setShowReportPreview] = useState(false);
   const [selectedTodo, setSelectedTodo] = useState<TodoItem | null>(null);
   const [approvalComment, setApprovalComment] = useState('');
   const [approvalStatus, setApprovalStatus] = useState<'approved' | 'rejected'>('approved');
@@ -154,6 +157,18 @@ export default function Reports() {
     };
   }, [yearTotals.emission]);
 
+  const recordsByFactory = useMemo(() => {
+    return factoryEmissions.reduce((acc, f) => {
+      acc[f.factoryId] = {
+        electricity: f.electricity,
+        gas: f.gas,
+        steam: f.steam,
+        emission: f.emission,
+      };
+      return acc;
+    }, {} as Record<string, { electricity: number; gas: number; steam: number; emission: number }>);
+  }, [factoryEmissions]);
+
   const handleApprove = (todo: TodoItem) => {
     setSelectedTodo(todo);
     setApprovalComment('');
@@ -163,15 +178,18 @@ export default function Reports() {
 
   const handleSubmitApproval = () => {
     if (selectedTodo) {
-      addApproval({
-        recordId: selectedTodo.relatedId || selectedTodo.id,
-        type: selectedTodo.type === 'approval' ? 'project' : 'emission_record',
-        approverId: 'admin',
-        approverName: '管理员',
-        status: approvalStatus,
-        comment: approvalComment,
-      });
-      completeTodo(selectedTodo.id);
+      addApproval(
+        {
+          recordId: selectedTodo.relatedId || selectedTodo.id,
+          type: selectedTodo.type === 'approval' ? 'project' : 'emission_record',
+          approverId: 'admin',
+          approverName: '管理员',
+          status: approvalStatus,
+          comment: approvalComment,
+          relatedName: selectedTodo.relatedName || selectedTodo.title,
+        },
+        selectedTodo.id
+      );
       setShowApprovalModal(false);
       setSelectedTodo(null);
     }
@@ -201,18 +219,11 @@ export default function Reports() {
             ))}
           </select>
           <button
-            onClick={() => exportReport('excel')}
-            className="btn btn-secondary"
-          >
-            <FileSpreadsheet className="w-4 h-4 mr-2" />
-            导出 Excel
-          </button>
-          <button
-            onClick={() => exportReport('pdf')}
+            onClick={() => setShowReportPreview(true)}
             className="btn btn-primary"
           >
-            <Download className="w-4 h-4 mr-2" />
-            导出 PDF
+            <Eye className="w-4 h-4 mr-2" />
+            生成年度报告
           </button>
         </div>
       </div>
@@ -601,13 +612,18 @@ export default function Reports() {
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center justify-between mb-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-medium text-slate-700">
                             {approval.approverName}
                           </span>
                           <span className={`badge ${APPROVAL_STATUS_COLORS[approval.status]}`}>
                             {APPROVAL_STATUS_LABELS[approval.status]}
                           </span>
+                          {approval.relatedName && (
+                            <span className="badge badge-info">
+                              {approval.relatedName}
+                            </span>
+                          )}
                         </div>
                         <span className="text-sm text-slate-400">
                           {formatDate(approval.createdAt)}
@@ -669,6 +685,11 @@ export default function Reports() {
                       </div>
                       <h4 className="font-medium text-slate-700 text-sm mb-1">{todo.title}</h4>
                       <p className="text-xs text-slate-500 mb-2">{todo.description}</p>
+                      {todo.relatedName && (
+                        <p className="text-xs text-primary-600 mb-2">
+                          关联: {todo.relatedName}
+                        </p>
+                      )}
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-slate-400 flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
@@ -814,6 +835,19 @@ export default function Reports() {
           </div>
         </div>
       )}
+
+      <ReportPreviewModal
+        isOpen={showReportPreview}
+        onClose={() => setShowReportPreview(false)}
+        year={selectedYear}
+        monthlyData={monthlyData}
+        factories={factories}
+        recordsByFactory={recordsByFactory}
+        approvals={approvals}
+        projects={projects}
+        pendingTodos={pendingTodos}
+        companyEmission={benchmarkData[0]?.current || 0}
+      />
     </div>
   );
 }

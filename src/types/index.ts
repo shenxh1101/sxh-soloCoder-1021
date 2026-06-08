@@ -81,6 +81,7 @@ export interface ApprovalRecord {
   status: ApprovalStatus;
   comment: string;
   createdAt: string;
+  relatedName?: string;
 }
 
 export type TodoType = 'missing_data' | 'approval';
@@ -94,7 +95,9 @@ export interface TodoItem {
   priority: Priority;
   dueDate: string;
   completed: boolean;
+  completedAt?: string;
   relatedId?: string;
+  relatedName?: string;
 }
 
 export interface IndustryBenchmark {

@@ -6,6 +6,13 @@ import {
   generateMockEnergyRecords,
 } from '@/services/mockData';
 import { generateId } from '@/utils/format';
+import {
+  saveToStorage,
+  loadFromStorage,
+  isStorageInitialized,
+  markStorageInitialized,
+  STORAGE_KEYS,
+} from '@/utils/storage';
 
 interface EnergyState {
   factories: Factory[];
@@ -20,6 +27,14 @@ interface EnergyState {
   getRecordsByMonth: (month: string) => EnergyRecord[];
   getRecordsByFactory: (factoryId: string) => EnergyRecord[];
   getEquipmentsByFactory: (factoryId: string) => Equipment[];
+  resetToDemoData: () => void;
+  clearAllData: () => void;
+}
+
+function persistEnergyData(state: Partial<EnergyState>): void {
+  saveToStorage(STORAGE_KEYS.FACTORIES, state.factories);
+  saveToStorage(STORAGE_KEYS.EQUIPMENTS, state.equipments);
+  saveToStorage(STORAGE_KEYS.ENERGY_RECORDS, state.records);
 }
 
 export const useEnergyStore = create<EnergyState>((set, get) => ({
@@ -29,16 +44,30 @@ export const useEnergyStore = create<EnergyState>((set, get) => ({
   loading: false,
 
   initData: () => {
-    set({
-      loading: true,
-    });
+    set({ loading: true });
     setTimeout(() => {
-      set({
-        factories: MOCK_FACTORIES,
-        equipments: MOCK_EQUIPMENTS,
-        records: generateMockEnergyRecords(),
-        loading: false,
-      });
+      if (isStorageInitialized()) {
+        const savedFactories = loadFromStorage<Factory[]>(STORAGE_KEYS.FACTORIES, MOCK_FACTORIES);
+        const savedEquipments = loadFromStorage<Equipment[]>(STORAGE_KEYS.EQUIPMENTS, MOCK_EQUIPMENTS);
+        const savedRecords = loadFromStorage<EnergyRecord[]>(STORAGE_KEYS.ENERGY_RECORDS, []);
+
+        set({
+          factories: savedFactories.length > 0 ? savedFactories : MOCK_FACTORIES,
+          equipments: savedEquipments.length > 0 ? savedEquipments : MOCK_EQUIPMENTS,
+          records: savedRecords.length > 0 ? savedRecords : generateMockEnergyRecords(),
+          loading: false,
+        });
+      } else {
+        const mockRecords = generateMockEnergyRecords();
+        set({
+          factories: MOCK_FACTORIES,
+          equipments: MOCK_EQUIPMENTS,
+          records: mockRecords,
+          loading: false,
+        });
+        markStorageInitialized();
+        persistEnergyData(get());
+      }
     }, 300);
   },
 
@@ -50,33 +79,49 @@ export const useEnergyStore = create<EnergyState>((set, get) => ({
       createdAt: now,
       updatedAt: now,
     };
-    set((state) => ({
-      records: [...state.records, newRecord],
-    }));
+    set((state) => {
+      const newState = {
+        records: [...state.records, newRecord],
+      };
+      persistEnergyData({ ...state, ...newState });
+      return newState;
+    });
   },
 
   updateRecord: (id, updates) => {
-    set((state) => ({
-      records: state.records.map((r) =>
-        r.id === id ? { ...r, ...updates, updatedAt: new Date().toISOString() } : r
-      ),
-    }));
+    set((state) => {
+      const newState = {
+        records: state.records.map((r) =>
+          r.id === id ? { ...r, ...updates, updatedAt: new Date().toISOString() } : r
+        ),
+      };
+      persistEnergyData({ ...state, ...newState });
+      return newState;
+    });
   },
 
   deleteRecord: (id) => {
-    set((state) => ({
-      records: state.records.filter((r) => r.id !== id),
-    }));
+    set((state) => {
+      const newState = {
+        records: state.records.filter((r) => r.id !== id),
+      };
+      persistEnergyData({ ...state, ...newState });
+      return newState;
+    });
   },
 
   markException: (id, reason) => {
-    set((state) => ({
-      records: state.records.map((r) =>
-        r.id === id
-          ? { ...r, status: 'exception', exceptionReason: reason, updatedAt: new Date().toISOString() }
-          : r
-      ),
-    }));
+    set((state) => {
+      const newState = {
+        records: state.records.map((r) =>
+          r.id === id
+            ? { ...r, status: 'exception' as const, exceptionReason: reason, updatedAt: new Date().toISOString() }
+            : r
+        ),
+      };
+      persistEnergyData({ ...state, ...newState });
+      return newState;
+    });
   },
 
   getRecordsByMonth: (month) => {
@@ -89,5 +134,22 @@ export const useEnergyStore = create<EnergyState>((set, get) => ({
 
   getEquipmentsByFactory: (factoryId) => {
     return get().equipments.filter((e) => e.factoryId === factoryId);
+  },
+
+  resetToDemoData: () => {
+    const mockRecords = generateMockEnergyRecords();
+    set({
+      factories: MOCK_FACTORIES,
+      equipments: MOCK_EQUIPMENTS,
+      records: mockRecords,
+    });
+    persistEnergyData(get());
+  },
+
+  clearAllData: () => {
+    set({
+      records: [],
+    });
+    persistEnergyData(get());
   },
 }));

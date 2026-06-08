@@ -199,6 +199,7 @@ export const MOCK_TODOS: TodoItem[] = [
     dueDate: '2026-06-15',
     completed: false,
     relatedId: 'e8',
+    relatedName: '冷链系统',
   },
   {
     id: 't2',
@@ -209,6 +210,7 @@ export const MOCK_TODOS: TodoItem[] = [
     dueDate: '2026-06-10',
     completed: false,
     relatedId: 'e6',
+    relatedName: '锅炉房',
   },
   {
     id: 't3',
@@ -219,6 +221,7 @@ export const MOCK_TODOS: TodoItem[] = [
     dueDate: '2026-06-12',
     completed: false,
     relatedId: 'p1',
+    relatedName: '屋顶光伏发电项目',
   },
   {
     id: 't4',
@@ -238,5 +241,6 @@ export const MOCK_TODOS: TodoItem[] = [
     dueDate: '2026-06-08',
     completed: false,
     relatedId: 'p3',
+    relatedName: '2026年度绿电采购',
   },
 ];

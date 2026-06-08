@@ -1,9 +1,12 @@
-import { Bell, Search, User, ChevronDown, Settings } from 'lucide-react';
+import { useState } from 'react';
+import { Bell, Search, User, ChevronDown, Settings, Database } from 'lucide-react';
 import { useReportStore } from '@/store/useReportStore';
+import DataManagementModal from '@/components/common/DataManagementModal';
 
 export default function Header() {
   const { getPendingTodosCount } = useReportStore();
   const pendingCount = getPendingTodosCount();
+  const [showDataModal, setShowDataModal] = useState(false);
 
   return (
     <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-30">
@@ -25,6 +28,13 @@ export default function Header() {
             <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-warning-500 rounded-full" />
           )}
         </button>
+        <button
+          onClick={() => setShowDataModal(true)}
+          className="p-2.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+          title="数据管理"
+        >
+          <Database className="w-5 h-5" />
+        </button>
         <button className="p-2.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors">
           <Settings className="w-5 h-5" />
         </button>
@@ -42,6 +52,11 @@ export default function Header() {
           <ChevronDown className="w-4 h-4 text-slate-400 group-hover:text-slate-600 transition-colors" />
         </div>
       </div>
+
+      <DataManagementModal
+        isOpen={showDataModal}
+        onClose={() => setShowDataModal(false)}
+      />
     </header>
   );
 }
